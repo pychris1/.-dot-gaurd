@@ -4,6 +4,7 @@ from pathlib import Path
 from dotguard.validator import Severity, validate
 from dotguard.init_cmd import cmd_init
 from dotguard.git_check import check_env_in_git
+from dotguard.formatter import format_issue, format_summary, format_git_error
 
 def build_parser():
     parser = argparse.ArgumentParser(prog="dotguard", description="Validate your .env before you deploy.")
@@ -41,13 +42,15 @@ def run_check(args):
     if not result.issues and not git_error:
         print_line(f"dotguard: ok — {env_path} passed all checks", args.quiet)
         return 0
+    # Print formatted errors
     if git_error:
-        print_line(f"[ERROR] GIT: {git_error}", args.quiet)
-    for i in result.issues: print_line(str(i), args.quiet)
+        print_line(format_git_error(git_error), args.quiet)
+    for i in result.issues:
+        print_line(format_issue(i), args.quiet)
+    # Print summary
     errors = len(result.errors) + (1 if git_error else 0)
     warnings = len(result.warnings)
-    parts = ([f"{errors} error{'s' if errors!=1 else ''}"] if errors else []) + ([f"{warnings} warning{'s' if warnings!=1 else ''}"] if warnings else [])
-    print_line(f"{', '.join(parts)} found.", args.quiet)
+    print_line(format_summary(errors, warnings), args.quiet)
     fail_on = args.fail_on
     if args.strict and fail_on == "errors":
         fail_on = "warnings"
